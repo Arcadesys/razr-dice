@@ -4,19 +4,14 @@ Dice roller for Moto Razr: main screen and **external (cover) display** support.
 
 ## Moto Razr external display
 
-The app can run on **both displays at once**: the main (internal) screen shows the full UI (add dice, roll, settings), and the cover (external) screen shows a compact view so sighted friends can see what you roll.
-
-- **Phone open:** Main screen = full UI; cover screen = compact view (last result, Roll, previous rolls). Both stay in sync; rolling on either screen updates both.
-- **Phone closed (transition):** If the app transitions to the cover display when you close the phone, you get the same compact view there.
+The app shows a compact **cover view** on the outside screen when the phone is closed.
 
 **If nothing appears on the external display:**
 
 1. **Allow the app on the cover (user-controlled):**  
-   On Razr, **Settings → External display → App behavior** → enable **Razr Dice** and choose **Auto transition** or **Manual transition**. Without this, the app will not show on the cover even if it supports it.
+   On Razr, users choose which apps can use the external display. **Settings → External display → App behavior** → enable **Razr Dice** and choose **Auto transition** or **Manual transition**. Without this, the app will not show on the cover even if it supports it.
 
-2. **Dual display:** The app uses Android’s secondary-display (Presentation) support so that when a second display is available (e.g. the Razr cover when the phone is open), the cover view is shown there automatically. No extra setting needed beyond enabling the app on the external display.
-
-3. Rebuild and reinstall after pulling the latest code (cover breakpoint and manifest were updated so the cover display is correctly detected).
+2. Rebuild and reinstall after pulling the latest code (cover breakpoint and manifest were updated so the cover display is correctly detected).
 
 ## Display mode and testing
 

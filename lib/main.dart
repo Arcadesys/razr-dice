@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'display/display_mode.dart';
 import 'state/dice_state.dart';
-import 'state/dice_shared_state.dart';
 import 'services/voice_service.dart';
 import 'services/system_tts_voice.dart';
 import 'services/recorded_voiceover.dart';
@@ -48,7 +47,6 @@ class RazrDiceApp extends StatefulWidget {
 class _RazrDiceAppState extends State<RazrDiceApp> {
   late DiceState _diceState;
   final DisplayModeController _displayModeController = DisplayModeController();
-  late final DiceStateSharedState _diceSharedState;
   /// Session-only: hide the cover prompt banner after "Dismiss" until app restart.
   bool _showCoverPromptBanner = true;
 
@@ -59,31 +57,6 @@ class _RazrDiceAppState extends State<RazrDiceApp> {
       voiceOutput: widget.voiceOutput,
       prefs: widget.prefs,
     );
-    _diceSharedState = DiceStateSharedState();
-    // Sync main dice state to shared state so the cover display shows the same.
-    _diceState.addListener(_syncDiceToShared);
-    _diceSharedState.addListener(_onSharedStateChanged);
-    _syncDiceToShared();
-  }
-
-  void _syncDiceToShared() {
-    _diceSharedState.setState(DiceStateSnapshot.fromDiceState(_diceState));
-  }
-
-  void _onSharedStateChanged() {
-    final snapshot = _diceSharedState.state;
-    if (snapshot?.rollRequested == true && _diceState.selection.isNotEmpty && !_diceState.isRolling) {
-      _diceSharedState.clearRollRequest();
-      _diceState.roll();
-    }
-  }
-
-  @override
-  void dispose() {
-    _diceState.removeListener(_syncDiceToShared);
-    _diceSharedState.removeListener(_onSharedStateChanged);
-    _diceSharedState.dispose();
-    super.dispose();
   }
 
   bool get _coverPromptDontShow =>

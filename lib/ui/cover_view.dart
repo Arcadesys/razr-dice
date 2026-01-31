@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../state/dice_state_view.dart';
+import '../state/dice_state.dart';
 import 'widgets/dice_3d_widget.dart';
 
 /// Cover (external) view: 3D dice rolling when rolling; result in large text when done; always shows previous rolls.
 /// In landscape (laptop/tent mode, display facing audience), uses an audience-focused layout.
-/// Accepts [DiceStateView] so it works with both [DiceState] (main) and [DiceStateSnapshot] (cover display).
 class CoverView extends StatelessWidget {
   const CoverView({
     super.key,
@@ -13,7 +12,7 @@ class CoverView extends StatelessWidget {
     required this.onRoll,
   });
 
-  final DiceStateView state;
+  final DiceState state;
   final VoidCallback onRoll;
 
   @override
@@ -25,6 +24,7 @@ class CoverView extends StatelessWidget {
     if (isLaptopMode) {
       return _LaptopModeCover(
         state: state,
+        onRoll: onRoll,
         theme: theme,
         size: size,
       );
@@ -46,7 +46,7 @@ class _PortraitCover extends StatelessWidget {
     required this.size,
   });
 
-  final DiceStateView state;
+  final DiceState state;
   final VoidCallback onRoll;
   final ThemeData theme;
   final Size size;
@@ -81,58 +81,55 @@ class _PortraitCover extends StatelessWidget {
   }
 }
 
-/// Landscape layout for laptop/tent mode: external display facing audience.
-/// Result-only: one big number (or "Rolling…"). Controls live on the internal display.
+/// Landscape layout for laptop/tent mode (external display facing audience).
 class _LaptopModeCover extends StatelessWidget {
   const _LaptopModeCover({
     required this.state,
+    required this.onRoll,
     required this.theme,
     required this.size,
   });
 
-  final DiceStateView state;
+  final DiceState state;
+  final VoidCallback onRoll;
   final ThemeData theme;
   final Size size;
 
   @override
   Widget build(BuildContext context) {
-    final shortestSide = size.shortestSide;
-    final resultFontSize = shortestSide * 0.35;
+    final height = size.height;
+    final width = size.width;
+    final diceSize = height * 0.45;
+    final diceContainerWidth = width * 0.35;
+    final diceContainerHeight = height * 0.5;
 
     return ColoredBox(
       color: theme.scaffoldBackgroundColor,
       child: SafeArea(
-        child: Center(
-          child: state.isRolling
-              ? Text(
-                  'Rolling…',
-                  style: theme.textTheme.headlineMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    fontSize: resultFontSize * 0.4,
-                  ),
-                )
-              : state.lastTotal != null
-                  ? Text(
-                      '${state.lastTotal}',
-                      style: theme.textTheme.headlineMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                            fontSize: resultFontSize,
-                          ) ??
-                          TextStyle(
-                            fontSize: resultFontSize,
-                            fontWeight: FontWeight.bold,
-                          ),
-                    )
-                  : Text(
-                      state.selection.isEmpty
-                          ? 'Open phone to add dice'
-                          : 'Roll from main screen',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                        fontSize: shortestSide * 0.06,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
+        child: Row(
+          children: [
+            Expanded(
+              child: _CoverMainContent(
+                state: state,
+                onRoll: onRoll,
+                theme: theme,
+                diceSize: diceSize,
+                diceContainerWidth: diceContainerWidth,
+                diceContainerHeight: diceContainerHeight,
+                resultFontSize: 36,
+                totalFontSize: 28,
+                rollButtonMinWidth: width * 0.25,
+              ),
+            ),
+            SizedBox(
+              width: width * 0.35,
+              child: _PreviousRollsSection(
+                rolls: state.recentRolls,
+                theme: theme,
+                compact: true,
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -152,7 +149,7 @@ class _CoverMainContent extends StatelessWidget {
     required this.rollButtonMinWidth,
   });
 
-  final DiceStateView state;
+  final DiceState state;
   final VoidCallback onRoll;
   final ThemeData theme;
   final double diceSize;
@@ -248,16 +245,21 @@ class _PreviousRollsSection extends StatelessWidget {
   const _PreviousRollsSection({
     required this.rolls,
     required this.theme,
+    this.compact = false,
   });
 
   final List<RollRecord> rolls;
   final ThemeData theme;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? 8 : 16,
+        vertical: compact ? 8 : 12,
+      ),
       decoration: BoxDecoration(
         color: theme.colorScheme.surfaceContainerHighest.withValues(
           alpha: 0.5,
@@ -272,25 +274,27 @@ class _PreviousRollsSection extends StatelessWidget {
             style: theme.textTheme.titleSmall?.copyWith(
               fontWeight: FontWeight.bold,
               color: theme.colorScheme.onSurfaceVariant,
+              fontSize: compact ? 12 : null,
             ),
           ),
-          const SizedBox(height: 8),
+          SizedBox(height: compact ? 4 : 8),
           if (rolls.isEmpty)
             Text(
               'No rolls yet',
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
                 fontStyle: FontStyle.italic,
+                fontSize: compact ? 12 : null,
               ),
             )
           else
-            ...rolls.take(10).map(
+            ...rolls.take(compact ? 6 : 10).map(
                   (r) => Padding(
-                    padding: const EdgeInsets.only(bottom: 4),
+                    padding: EdgeInsets.only(bottom: compact ? 2 : 4),
                     child: Text(
                       '${r.values.join(' + ')} = ${r.total}',
                       style: theme.textTheme.bodyMedium?.copyWith(
-                        fontSize: 14,
+                        fontSize: compact ? 12 : 14,
                       ),
                     ),
                   ),

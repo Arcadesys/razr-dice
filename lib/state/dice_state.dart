@@ -3,14 +3,25 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../services/voice_service.dart';
-import 'dice_state_view.dart';
+
+/// One saved roll: individual values and total.
+class RollRecord {
+  const RollRecord({required this.values, required this.total});
+  final List<int> values;
+  final int total;
+
+  Map<String, dynamic> toJson() => {'v': values, 't': total};
+  static RollRecord fromJson(Map<String, dynamic> json) => RollRecord(
+        values: List<int>.from(json['v'] as List),
+        total: json['t'] as int,
+      );
+}
 
 const int _maxRecentRolls = 10;
 const String _recentRollsKey = 'recent_rolls';
 
 /// Selected dice as list of sides (e.g. [20, 20, 8] = 2d20 + 1d8).
-/// Implements [DiceStateView] so it can be used by [CoverView] on both main and cover display.
-class DiceState extends ChangeNotifier implements DiceStateView {
+class DiceState extends ChangeNotifier {
   DiceState({
     VoiceOutput? voiceOutput,
     SharedPreferences? prefs,
@@ -28,7 +39,6 @@ class DiceState extends ChangeNotifier implements DiceStateView {
 
   final SharedPreferences? _prefs;
   final List<RollRecord> _recentRolls = [];
-  @override
   List<RollRecord> get recentRolls => List.unmodifiable(_recentRolls);
 
   void _loadRecentRolls() {
@@ -53,19 +63,15 @@ class DiceState extends ChangeNotifier implements DiceStateView {
   }
 
   final List<int> _selection = [];
-  @override
   List<int> get selection => List.unmodifiable(_selection);
 
   bool _isRolling = false;
-  @override
   bool get isRolling => _isRolling;
 
   List<int>? _lastValues;
-  @override
   List<int>? get lastValues => _lastValues == null ? null : List.unmodifiable(_lastValues!);
 
   int? _lastTotal;
-  @override
   int? get lastTotal => _lastTotal;
 
   static const List<int> _diceTypes = [4, 8, 10, 12, 20, 100];
