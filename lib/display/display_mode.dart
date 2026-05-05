@@ -41,34 +41,27 @@ class DisplayMetrics {
 }
 
 /// Classifies display as [DisplayMode.internal] or [DisplayMode.cover] using
-/// multiple signals to be robust across rotations and devices (e.g. Moto Razr 2025).
-///
-/// Signals (in order of use):
-/// 1. **shortestSide bands**: Razr 2025 internal portrait ~360 dp, cover ~409 dp.
-///    Band [coverShortestSideMin, coverShortestSideMax] → cover; else internal.
-/// 2. **Aspect ratio tie-breaker**: When shortestSide is in the ambiguous zone
-///    (e.g. 360–380), near-square aspect (e.g. 0.9–1.1) suggests cover; tall (e.g. < 0.5) suggests internal portrait.
-/// 3. **Rotation guard**: Internal landscape has shortestSide ≈ height (~360).
-///    Cover in landscape still has shortestSide ~409. So bands alone separate them.
+/// [MediaQuery] size. Primary (main/internal) is the larger display; cover is the
+/// smaller external display. Larger shortestSide → internal (MainView), smaller → cover (CoverView).
 ///
 /// No Motorola-specific APIs; uses only [MediaQuery] / [Size].
 class DisplayModeClassifier {
   DisplayModeClassifier._();
 
-  /// Razr 2025: on some devices internal reports LARGER shortestSide (~409), cover reports SMALLER (~360).
-  /// We treat the smaller display as cover, the larger as internal (single breakpoint).
-  static const double coverVsInternalBreakpoint = 385.0;
+  /// Breakpoint: below this shortestSide we treat as cover (small display), at or above as internal (main).
+  static const double coverVsInternalBreakpoint = 400.0;
 
   /// Classify from [BuildContext] (e.g. in [build]).
   static DisplayMode classifyFromContext(BuildContext context) {
     return classify(DisplayMetrics.fromContext(context));
   }
 
-  /// Classify from [DisplayMetrics]. Use this in tests or when you have metrics only.
-  /// Smaller shortestSide → cover; larger → internal (so internal gets MainView, cover gets CoverView).
+  /// Classify from [DisplayMetrics]. Larger shortestSide → internal (MainView); smaller → cover (CoverView).
   static DisplayMode classify(DisplayMetrics m) {
     final s = m.shortestSide;
-    return s < coverVsInternalBreakpoint ? DisplayMode.cover : DisplayMode.internal;
+    return s >= coverVsInternalBreakpoint
+        ? DisplayMode.internal
+        : DisplayMode.cover;
   }
 }
 

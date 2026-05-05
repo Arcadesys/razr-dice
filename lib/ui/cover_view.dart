@@ -1,16 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../state/dice_state.dart';
 import 'widgets/dice_3d_widget.dart';
+
+/// Solid blue used for the cover screen background.
+const Color _coverBackgroundBlue = Color(0xFF1565C0);
+
+/// Light text color on the blue cover background.
+const Color _coverTextColor = Colors.white;
 
 /// Cover (external) view: 3D dice rolling when rolling; result in large text when done; always shows previous rolls.
 /// In landscape (laptop/tent mode, display facing audience), uses an audience-focused layout.
 class CoverView extends StatelessWidget {
-  const CoverView({
-    super.key,
-    required this.state,
-    required this.onRoll,
-  });
+  const CoverView({super.key, required this.state, required this.onRoll});
 
   final DiceState state;
   final VoidCallback onRoll;
@@ -56,7 +59,7 @@ class _PortraitCover extends StatelessWidget {
     final side = size.shortestSide;
 
     return ColoredBox(
-      color: theme.scaffoldBackgroundColor,
+      color: _coverBackgroundBlue,
       child: SafeArea(
         child: Column(
           children: [
@@ -104,7 +107,7 @@ class _LaptopModeCover extends StatelessWidget {
     final diceContainerHeight = height * 0.5;
 
     return ColoredBox(
-      color: theme.scaffoldBackgroundColor,
+      color: _coverBackgroundBlue,
       child: SafeArea(
         child: Row(
           children: [
@@ -167,9 +170,11 @@ class _CoverMainContent extends StatelessWidget {
           padding: const EdgeInsets.all(24),
           child: Text(
             'Open phone to add dice',
-            style: theme.textTheme.titleLarge?.copyWith(
+            style: GoogleFonts.getFont(
+              'Press Start 2P',
+              fontSize: 12,
               fontWeight: FontWeight.bold,
-              fontSize: 20,
+              color: _coverTextColor,
             ),
             textAlign: TextAlign.center,
           ),
@@ -193,9 +198,11 @@ class _CoverMainContent extends StatelessWidget {
         if (state.isRolling)
           Text(
             'Rolling…',
-            style: theme.textTheme.headlineSmall?.copyWith(
-              fontWeight: FontWeight.bold,
+            style: GoogleFonts.getFont(
+              'Press Start 2P',
               fontSize: 24,
+              fontWeight: FontWeight.bold,
+              color: _coverTextColor,
             ),
           )
         else if (state.lastValues != null && state.lastTotal != null)
@@ -203,22 +210,22 @@ class _CoverMainContent extends StatelessWidget {
             children: [
               Text(
                 state.lastValues!.join('  •  '),
-                style: theme.textTheme.headlineMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      fontSize: resultFontSize,
-                    ) ??
-                TextStyle(
-                  fontSize: resultFontSize,
+                style: GoogleFonts.getFont(
+                  'Press Start 2P',
+                  fontSize: resultFontSize * 0.6,
                   fontWeight: FontWeight.bold,
+                  color: _coverTextColor,
                 ),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 8),
               Text(
                 'Total: ${state.lastTotal}',
-                style: theme.textTheme.headlineSmall?.copyWith(
+                style: GoogleFonts.getFont(
+                  'Press Start 2P',
+                  fontSize: totalFontSize * 0.6,
                   fontWeight: FontWeight.bold,
-                  fontSize: totalFontSize,
+                  color: _coverTextColor,
                 ),
               ),
             ],
@@ -230,10 +237,18 @@ class _CoverMainContent extends StatelessWidget {
               onRoll();
             },
             icon: const Icon(Icons.casino),
-            label: const Text('Roll'),
+            label: Text(
+              'Roll',
+              style: GoogleFonts.getFont(
+                'Press Start 2P',
+                fontSize: 12,
+                color: _coverTextColor,
+              ),
+            ),
             style: FilledButton.styleFrom(
               minimumSize: Size(rollButtonMinWidth, 52),
-              textStyle: const TextStyle(fontSize: 20),
+              backgroundColor: const Color(0xFF0D47A1),
+              foregroundColor: _coverTextColor,
             ),
           ),
       ],
@@ -260,41 +275,42 @@ class _PreviousRollsSection extends StatelessWidget {
         horizontal: compact ? 8 : 16,
         vertical: compact ? 8 : 12,
       ),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest.withValues(
-          alpha: 0.5,
-        ),
-      ),
+      decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.12)),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             'Previous rolls',
-            style: theme.textTheme.titleSmall?.copyWith(
+            style: GoogleFonts.getFont(
+              'Press Start 2P',
+              fontSize: compact ? 8 : 10,
               fontWeight: FontWeight.bold,
-              color: theme.colorScheme.onSurfaceVariant,
-              fontSize: compact ? 12 : null,
+              color: _coverTextColor,
             ),
           ),
           SizedBox(height: compact ? 4 : 8),
           if (rolls.isEmpty)
             Text(
               'No rolls yet',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-                fontStyle: FontStyle.italic,
-                fontSize: compact ? 12 : null,
+              style: GoogleFonts.getFont(
+                'Press Start 2P',
+                fontSize: compact ? 8 : 10,
+                color: _coverTextColor.withValues(alpha: 0.8),
               ),
             )
           else
-            ...rolls.take(compact ? 6 : 10).map(
+            ...rolls
+                .take(compact ? 6 : 10)
+                .map(
                   (r) => Padding(
                     padding: EdgeInsets.only(bottom: compact ? 2 : 4),
                     child: Text(
                       '${r.values.join(' + ')} = ${r.total}',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        fontSize: compact ? 12 : 14,
+                      style: GoogleFonts.getFont(
+                        'Press Start 2P',
+                        fontSize: compact ? 8 : 10,
+                        color: _coverTextColor,
                       ),
                     ),
                   ),

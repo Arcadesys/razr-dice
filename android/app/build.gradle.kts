@@ -39,6 +39,13 @@ android {
     }
 }
 
+dependencies {
+    // Jetpack WindowManager for foldable dual-screen mode (API 34+ on Pixel Fold, etc.)
+    implementation("androidx.window:window:1.5.1")
+    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+}
+
 flutter {
     source = "../.."
 }

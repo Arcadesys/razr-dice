@@ -10,10 +10,16 @@ class MainView extends StatelessWidget {
     super.key,
     required this.state,
     required this.onRoll,
+    this.onToggleDualScreen,
+    this.dualScreenLoading = false,
   });
 
   final DiceState state;
   final VoidCallback onRoll;
+
+  /// When non-null and platform supports dual-screen, a "second screen" button is shown next to Roll/Clear.
+  final VoidCallback? onToggleDualScreen;
+  final bool dualScreenLoading;
 
   static const double _circleButtonSize = 52.0;
   static const double _sectionPadding = 12.0;
@@ -28,50 +34,57 @@ class MainView extends StatelessWidget {
       children: [
         Expanded(
           flex: 45,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                state.selectionDescription,
-                style: theme.textTheme.headlineMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 24,
-                ) ?? const TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  state.selectionDescription,
+                  style:
+                      theme.textTheme.headlineMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 24,
+                      ) ??
+                      const TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
+                      ),
+                  textAlign: TextAlign.center,
                 ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 12),
-              SizedBox(
-                height: diceSize,
-                width: diceSize,
-                child: Dice3dWidget(
-                  selection: state.selection,
-                  isRolling: state.isRolling,
-                  size: diceSize,
+                const SizedBox(height: 12),
+                SizedBox(
+                  height: diceSize,
+                  width: diceSize,
+                  child: Dice3dWidget(
+                    selection: state.selection,
+                    isRolling: state.isRolling,
+                    size: diceSize,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 8),
-              _CircleIconButton(
-                size: _circleButtonSize,
-                icon: Icons.casino,
-                tooltip: 'Roll',
-                onPressed: state.selection.isEmpty || state.isRolling
-                    ? null
-                    : () {
-                        HapticFeedback.mediumImpact();
-                        onRoll();
-                      },
-              ),
-            ],
+                const SizedBox(height: 8),
+                _CircleIconButton(
+                  size: _circleButtonSize,
+                  icon: Icons.casino,
+                  tooltip: 'Roll',
+                  onPressed: state.selection.isEmpty || state.isRolling
+                      ? null
+                      : () {
+                          HapticFeedback.mediumImpact();
+                          onRoll();
+                        },
+                ),
+              ],
+            ),
           ),
         ),
         Expanded(
           flex: 55,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: _sectionPadding),
+            padding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: _sectionPadding,
+            ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               mainAxisAlignment: MainAxisAlignment.center,
@@ -116,6 +129,34 @@ class MainView extends StatelessWidget {
                               state.clear();
                             },
                     ),
+                    if (onToggleDualScreen != null) ...[
+                      const SizedBox(width: 20),
+                      dualScreenLoading
+                          ? SizedBox(
+                              width: _circleButtonSize,
+                              height: _circleButtonSize,
+                              child: Center(
+                                child: SizedBox(
+                                  width: 24,
+                                  height: 24,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: theme.colorScheme.primary,
+                                  ),
+                                ),
+                              ),
+                            )
+                          : _CircleIconButton(
+                              size: _circleButtonSize,
+                              icon: Icons.splitscreen,
+                              tooltip: 'Second screen',
+                              filled: false,
+                              onPressed: () {
+                                HapticFeedback.selectionClick();
+                                onToggleDualScreen!();
+                              },
+                            ),
+                    ],
                   ],
                 ),
               ],

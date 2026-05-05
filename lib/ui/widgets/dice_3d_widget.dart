@@ -1,6 +1,6 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
-import 'package:flutter_cube/flutter_cube.dart';
+import 'package:flutter_cube/flutter_cube.dart' as cube;
 
 /// Maps die sides to asset filename (d100 uses d10).
 String _objAssetForSides(int sides) {
@@ -28,7 +28,7 @@ class Dice3dWidget extends StatefulWidget {
 class _Dice3dWidgetState extends State<Dice3dWidget>
     with SingleTickerProviderStateMixin {
   late AnimationController _animController;
-  final List<Object> _objects = [];
+  final List<cube.Object> _objects = [];
   final Random _rng = Random();
 
   @override
@@ -79,21 +79,21 @@ class _Dice3dWidgetState extends State<Dice3dWidget>
     return SizedBox(
       width: widget.size,
       height: widget.size,
-      child: Cube(
+      child: cube.Cube(
         key: ValueKey(widget.selection.toString()),
-        onSceneCreated: (Scene scene) {
+        onSceneCreated: (cube.Scene scene) {
           scene.camera.position.z = 5;
-          scene.light.position.setFrom(Vector3(0, 0, 10));
+          scene.light.position.setFrom(cube.Vector3(0, 0, 10));
           _objects.clear();
           final n = widget.selection.length;
           final spacing = 1.8;
           final start = -(n - 1) * spacing / 2;
           for (var i = 0; i < n; i++) {
             final sides = widget.selection[i];
-            final obj = Object(
+            final obj = cube.Object(
               fileName: _objAssetForSides(sides),
               isAsset: true,
-              position: Vector3(start + i * spacing, 0, 0),
+              position: cube.Vector3(start + i * spacing, 0, 0),
               lighting: true,
             );
             scene.world.add(obj);

@@ -2,12 +2,14 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'debug_log.dart';
 import 'display/display_mode.dart';
 import 'state/dice_state.dart';
 import 'services/voice_service.dart';
 import 'services/system_tts_voice.dart';
 import 'services/recorded_voiceover.dart';
 import 'services/recorded_voiceover_setup.dart';
+import 'services/dual_screen_service.dart';
 import 'ui/main_view.dart';
 import 'ui/cover_view.dart';
 
@@ -47,8 +49,13 @@ class RazrDiceApp extends StatefulWidget {
 class _RazrDiceAppState extends State<RazrDiceApp> {
   late DiceState _diceState;
   final DisplayModeController _displayModeController = DisplayModeController();
+
   /// Session-only: hide the cover prompt banner after "Dismiss" until app restart.
   bool _showCoverPromptBanner = true;
+
+  /// Dual-screen (Jetpack WindowManager) status; refreshed after toggle or init.
+  DualScreenStatus _dualScreenStatus = DualScreenStatus.unsupported();
+  bool _dualScreenLoading = false;
 
   @override
   void initState() {
@@ -57,6 +64,85 @@ class _RazrDiceAppState extends State<RazrDiceApp> {
       voiceOutput: widget.voiceOutput,
       prefs: widget.prefs,
     );
+    if (!kIsWeb) {
+      _refreshDualScreenStatus();
+    }
+  }
+
+  Future<void> _refreshDualScreenStatus() async {
+    // #region agent log
+    debugLog(
+      hypothesisId: 'A',
+      location: 'main.dart:_refreshDualScreenStatus',
+      message: 'getStatus called',
+      data: null,
+    );
+    // #endregion
+    final status = await DualScreenService.getStatus();
+    // #region agent log
+    debugLog(
+      hypothesisId: 'A',
+      location: 'main.dart:_refreshDualScreenStatus',
+      message: 'getStatus returned',
+      data: {'status': status.status, 'isActive': status.isActive},
+    );
+    // #endregion
+    if (mounted) setState(() => _dualScreenStatus = status);
+  }
+
+  Future<void> _toggleDualScreen() async {
+    if (kIsWeb || _dualScreenLoading) return;
+    // #region agent log
+    debugLog(
+      hypothesisId: 'B',
+      location: 'main.dart:_toggleDualScreen',
+      message: 'toggle requested',
+      data: {
+        'currentStatus': _dualScreenStatus.status,
+        'currentIsActive': _dualScreenStatus.isActive,
+      },
+    );
+    // #endregion
+    setState(() => _dualScreenLoading = true);
+    try {
+      final status = await DualScreenService.toggle();
+      // #region agent log
+      debugLog(
+        hypothesisId: 'B,C,D',
+        location: 'main.dart:_toggleDualScreen',
+        message: 'toggle returned',
+        data: {'status': status.status, 'isActive': status.isActive},
+      );
+      // #endregion
+      if (mounted) {
+        setState(() {
+          _dualScreenStatus = status;
+          _dualScreenLoading = false;
+        });
+        if (!status.canEnable && mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                status.status == 'unsupported'
+                    ? 'Cover display not available. Enable in Settings → External display → App behavior → Razr Dice.'
+                    : 'Cover display unavailable (${status.status}). Try enabling in Settings → External display.',
+              ),
+              duration: const Duration(seconds: 5),
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      // #region agent log
+      debugLog(
+        hypothesisId: 'C',
+        location: 'main.dart:_toggleDualScreen',
+        message: 'toggle threw',
+        data: {'error': e.toString()},
+      );
+      // #endregion
+      if (mounted) setState(() => _dualScreenLoading = false);
+    }
   }
 
   bool get _coverPromptDontShow =>
@@ -71,7 +157,12 @@ class _RazrDiceAppState extends State<RazrDiceApp> {
   /// State is shared: [DiceState] lives above, so cover/internal never reset on hinge/close/open.
   Widget buildRoot(BuildContext context, DisplayMode mode) {
     final body = mode == DisplayMode.internal
-        ? MainView(state: _diceState, onRoll: () => _diceState.roll())
+        ? MainView(
+            state: _diceState,
+            onRoll: () => _diceState.roll(),
+            onToggleDualScreen: !kIsWeb ? _toggleDualScreen : null,
+            dualScreenLoading: _dualScreenLoading,
+          )
         : CoverView(state: _diceState, onRoll: () => _diceState.roll());
 
     if (mode == DisplayMode.internal) {
@@ -80,6 +171,25 @@ class _RazrDiceAppState extends State<RazrDiceApp> {
         appBar: AppBar(
           title: const Text('Razr Dice'),
           actions: [
+            if (!kIsWeb && _dualScreenStatus.isSupported) ...[
+              IconButton(
+                icon: _dualScreenLoading
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Icon(
+                        _dualScreenStatus.isDualScreenActive
+                            ? Icons.splitscreen
+                            : Icons.splitscreen_outlined,
+                      ),
+                onPressed: _dualScreenLoading ? null : _toggleDualScreen,
+                tooltip: _dualScreenStatus.isDualScreenActive
+                    ? 'Disable dual-screen'
+                    : 'Enable dual-screen (show on cover display)',
+              ),
+            ],
             IconButton(
               icon: const Icon(Icons.settings),
               onPressed: () => _openSettings(context),
@@ -125,7 +235,7 @@ class _RazrDiceAppState extends State<RazrDiceApp> {
     showModalBottomSheet<void>(
       context: context,
       builder: (context) => SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -186,14 +296,38 @@ class _RazrDiceAppState extends State<RazrDiceApp> {
               Text(
                 'Enable on cover:',
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
               const SizedBox(height: 4),
               Text(
                 'To use dice on the cover: Settings → External display → App behavior → enable Razr Dice '
                 'and choose Auto transition or Manual transition.',
                 style: Theme.of(context).textTheme.bodyMedium,
+              ),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: () async {
+                  final log = await DualScreenService.getDebugLog();
+                  if (context.mounted) {
+                    await Clipboard.setData(
+                      ClipboardData(text: log.isEmpty ? '(no log yet)' : log),
+                    );
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            log.isEmpty
+                                ? 'No debug log yet. Use Second screen first.'
+                                : 'Debug log copied to clipboard. Paste somewhere to share.',
+                          ),
+                        ),
+                      );
+                    }
+                  }
+                },
+                icon: const Icon(Icons.bug_report, size: 20),
+                label: const Text('Copy dual-screen debug log'),
               ),
               const SizedBox(height: 16),
               TextButton(
@@ -267,7 +401,9 @@ class _RazrDiceAppState extends State<RazrDiceApp> {
                           type: MaterialType.transparency,
                           child: Container(
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 8, vertical: 4),
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
                             color: Colors.black54,
                             child: Text(
                               'Display: ${mode.name} | '
@@ -324,10 +460,7 @@ class _CoverPromptBanner extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  TextButton(
-                    onPressed: onDismiss,
-                    child: const Text('Got it'),
-                  ),
+                  TextButton(onPressed: onDismiss, child: const Text('Got it')),
                   TextButton(
                     onPressed: onDontShowAgain,
                     child: const Text("Don't show again"),
